@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>个人记账本</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        .balance-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 15px;
+            padding: 20px;
+        }
+        .income-text { color: #28a745; }
+        .expense-text { color: #dc3545; }
+        .balance-text { color: #007bff; }
+        .modal-overlay {
+            background-color: rgba(0, 0, 0, 0.5);
+        }
+        .category-badge {
+            cursor: pointer;
+        }
+        .btn-outline-secondary.active {
+            background-color: #6c757d;
+            color: white;
+        }
+        .fixed-add-btn {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            font-size: 24px;
+            z-index: 1000;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+        }
+        .navbar-brand {
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg navbar-dark bg-primary mb-4">
+        <div class="container">
+            <a class="navbar-brand" href="/">
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="currentColor" class="bi bi-wallet2 me-2" viewBox="0 0 16 16">
+                    <path d="M12.136.326A1.5 1.5 0 0 1 14 1.78V3h.5A1.5 1.5 0 0 1 16 4.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 0 13.5v-9a1.5 1.5 0 0 1 1.432-1.499L12.136.326zM5.562 3H13V1.78a.5.5 0 0 0-.621-.484L5.562 3zM1.5 4a.5.5 0 0 0-.5.5v9a.5.5 0 0 0 .5.5h13a.5.5 0 0 0 .5-.5v-9a.5.5 0 0 0-.5-.5h-13z"/>
+                </svg>
+                个人记账本
+            </a>
+            <div class="navbar-nav ms-auto">
+                <a class="nav-link active" href="/">首页</a>
+                <a class="nav-link" href="/statistics">统计分析</a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container">
+        <div class="balance-card mb-4">
+            <div class="row text-center">
+                <div class="col-md-4 mb-3 mb-md-0">
+                    <h6 class="opacity-75 mb-1">本月总收入</h6>
+                    <h3 class="income-text mb-0">+¥{{ "%.2f"|format(income) }}</h3>
+                </div>
+                <div class="col-md-4 mb-3 mb-md-0">
+                    <h6 class="opacity-75 mb-1">本月总支出</h6>
+                    <h3 class="text-white mb-0">-¥{{ "%.2f"|format(expense) }}</h3>
+                </div>
+                <div class="col-md-4">
+                    <h6 class="opacity-75 mb-1">本月结余</h6>
+                    <h3 class="{% if balance >= 0 %}income-text{% else %}expense-text{% endif %} mb-0">
+                        {% if balance >= 0 %}+{% endif %}¥{{ "%.2f"|format(balance) }}
+                    </h3>
+                </div>
+            </div>
+        </div>
+
+        <div class="card mb-4">
+            <div class="card-header bg-light">
+                <h5 class="mb-0">筛选记录</h5>
+            </div>
+            <div class="card-body">
+                <div class="row g-3">
+                    <div class="col-md-4">
+                        <label class="form-label">收支类型</label>
+                        <div class="btn-group w-100" role="group">
+                            <input type="radio" class="btn-check" name="typeFilter" id="typeAll" value="全部" checked autocomplete="off">
+                            <label class="btn btn-outline-secondary" for="typeAll">全部</label>
+                            
+                            <input type="radio" class="btn-check" name="typeFilter" id="typeExpense" value="支出" autocomplete="off">
+                            <label class="btn btn-outline-secondary" for="typeExpense">只看支出</label>
+                            
+                            <input type="radio" class="btn-check" name="typeFilter" id="typeIncome" value="收入" autocomplete="off">
+                            <label class="btn btn-outline-secondary" for="typeIncome">只看收入</label>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">分类筛选</label>
+                        <select class="form-select" id="categoryFilter">
+                            <option value="">全部分类</option>
+                            <optgroup label="支出分类">
+                                {% for cat in categories if cat.type == '支出' %}
+                                <option value="{{ cat.id }}">{{ cat.name }}</option>
+                                {% endfor %}
+                            </optgroup>
+                            <optgroup label="收入分类">
+                                {% for cat in categories if cat.type == '收入' %}
+                                <option value="{{ cat.id }}">{{ cat.name }}</option>
+                                {% endfor %}
+                            </optgroup>
+                        </select>
+                    </div>
+                    <div class="col-md-4 d-flex align-items-end">
+                        <button class="btn btn-primary w-100" onclick="applyFilters()">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-funnel me-2" viewBox="0 0 16 16">
+                                <path d="M1.5 1.5A.5.5 0 0 1 2 1h12a.5.5 0 0 1 .5.5v2a.5.5 0 0 1-.128.334L10 8.692V13.5a.5.5 0 0 1-.342.474l-3 1A.5.5 0 0 1 6 14.5V8.692L1.628 3.834A.5.5 0 0 1 1.5 3.5v-2zm1 .5v1.308l4.372 4.858A.5.5 0 0 1 7 8.5v5.306l2-.666V8.5a.5.5 0 0 1 .128-.334L13.5 3.308V2h-11z"/>
+                            </svg>
+                            应用筛选
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header bg-light d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">记账记录</h5>
+                <span class="badge bg-secondary">{{ records|length }} 条记录</span>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>日期</th>
+                                <th>类型</th>
+                                <th>分类</th>
+                                <th>金额</th>
+                                <th>备注</th>
+                            </tr>
+                        </thead>
+                        <tbody id="recordsTableBody">
+                            {% for record in records %}
+                            <tr>
+                                <td>{{ record.date }}</td>
+                                <td>
+                                    {% if record.type == '收入' %}
+                                    <span class="badge bg-success">{{ record.type }}</span>
+                                    {% else %}
+                                    <span class="badge bg-danger">{{ record.type }}</span>
+                                    {% endif %}
+                                </td>
+                                <td>{{ record.category_name or '未分类' }}</td>
+                                <td class="{% if record.type == '收入' %}income-text{% else %}expense-text{% endif %}">
+                                    {% if record.type == '收入' %}+{% else %}-{% endif %}¥{{ "%.2f"|format(record.amount) }}
+                                </td>
+                                <td>{{ record.note or '-' }}</td>
+                            </tr>
+                            {% else %}
+                            <tr>
+                                <td colspan="5" class="text-center text-muted py-5">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" fill="currentColor" class="bi bi-receipt-cutoff mb-3 opacity-50" viewBox="0 0 16 16">
+                                        <path d="M3 4.5a.5.5 0 0 1 .5-.5h6a.5.5 0 0 1 0 1h-6a.5.5 0 0 1-.5-.5zm0 2a.5.5 0 0 1 .5-.5h6a.5.5 0 0 1 0 1h-6a.5.5 0 0 1-.5-.5zm0 2a.5.5 0 0 1 .5-.5h6a.5.5 0 0 1 0 1h-6a.5.5 0 0 1-.5-.5zm0 2a.5.5 0 0 1 .5-.5h6a.5.5 0 0 1 0 1h-6a.5.5 0 0 1-.5-.5zM11.5 4a.5.5 0 0 0 0 1h1a.5.5 0 0 0 0-1h-1zm0 2a.5.5 0 0 0 0 1h1a.5.5 0 0 0 0-1h-1zm0 2a.5.5 0 0 0 0 1h1a.5.5 0 0 0 0-1h-1zm0 2a.5.5 0 0 0 0 1h1a.5.5 0 0 0 0-1h-1z"/>
+                                        <path d="M2.354.646a.5.5 0 0 0-.801.13l-.5 1A.5.5 0 0 0 1 2v13H.5a.5.5 0 0 0 0 1h15a.5.5 0 0 0 0-1H15V2a.5.5 0 0 0-.053-.224l-.5-1a.5.5 0 0 0-.8-.13L13 2.293l-.646-.647a.5.5 0 0 0-.708 0L11 2.293l-.646-.647a.5.5 0 0 0-.708 0L9 2.293 8.354 1.646a.5.5 0 0 0-.708 0L7 2.293 6.354 1.646a.5.5 0 0 0-.708 0L5 2.293 4.354 1.646a.5.5 0 0 0-.708 0L3 2.293 2.354 1.646l-.001-.001.001-.001a.5.5 0 0 0-.001-.001l.646-.647a.5.5 0 0 0-.708 0L2 2.293l-.646-.647a.5.5 0 0 0-.8-.13l-.5 1A.5.5 0 0 0 0 2v13h.5V2.707l.146-.147L1.354 1.91l.646.647.646-.647.646.647.646-.647.646.647.646-.647.646.647.646-.647.646.647.646-.647.646.647.646-.647.646.647V15H16V2a.5.5 0 0 0-.053-.224l-.5-1a.5.5 0 0 0-.8-.13L14 2.293l-.646-.647a.5.5 0 0 0-.708 0L12 2.293l-.646-.647a.5.5 0 0 0-.708 0L10 2.293 9.354 1.646a.5.5 0 0 0-.708 0L8 2.293 7.354 1.646a.5.5 0 0 0-.708 0L6 2.293 5.354 1.646a.5.5 0 0 0-.708 0L4 2.293 3.354 1.646a.5.5 0 0 0-.708 0L2 2.293l-.646-.647a.5.5 0 0 0-.8-.13l-.5 1A.5.5 0 0 0 0 2v13h.5V2.707l.146-.147L1.354 1.91l.646.647.646-.647.646.647.646-.647.646.647.646-.647.646.647.646-.647.646.647.646-.647.646.647.646-.647.646.647V15H16V2a.5.5 0 0 0-.053-.224l-.5-1a.5.5 0 0 0-.8-.13z"/>
+                                    </svg>
+                                    <p>暂无记账记录</p>
+                                    <p class="text-sm">点击右下角的按钮开始记账吧！</p>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <button class="btn btn-primary fixed-add-btn" data-bs-toggle="modal" data-bs-target="#addRecordModal">
+        <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" fill="currentColor" class="bi bi-plus-lg" viewBox="0 0 16 16">
+            <path fill-rule="evenodd" d="M8 2a.5.5 0 0 1 .5.5v5h5a.5.5 0 0 1 0 1h-5v5a.5.5 0 0 1-1 0v-5h-5a.5.5 0 0 1 0-1h5v-5A.5.5 0 0 1 8 2Z"/>
+        </svg>
+    </button>
+
+    <div class="modal fade" id="addRecordModal" tabindex="-1" aria-labelledby="addRecordModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="addRecordModalLabel">记一笔</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="addRecordForm">
+                        <div class="mb-3">
+                            <label class="form-label">收支类型</label>
+                            <div class="btn-group w-100" role="group">
+                                <input type="radio" class="btn-check" name="recordType" id="recordTypeExpense" value="支出" checked autocomplete="off">
+                                <label class="btn btn-outline-danger" for="recordTypeExpense">支出</label>
+                                <input type="radio" class="btn-check" name="recordType" id="recordTypeIncome" value="收入" autocomplete="off">
+                                <label class="btn btn-outline-success" for="recordTypeIncome">收入</label>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">分类</label>
+                            <div class="input-group">
+                                <select class="form-select" id="categorySelect" required>
+                                    <optgroup label="支出分类" id="expenseCategories">
+                                        {% for cat in categories if cat.type == '支出' %}
+                                        <option value="{{ cat.id }}">{{ cat.name }}</option>
+                                        {% endfor %}
+                                    </optgroup>
+                                    <optgroup label="收入分类" id="incomeCategories">
+                                        {% for cat in categories if cat.type == '收入' %}
+                                        <option value="{{ cat.id }}">{{ cat.name }}</option>
+                                        {% endfor %}
+                                    </optgroup>
+                                </select>
+                                <button type="button" class="btn btn-outline-secondary" onclick="showAddCategory()">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-plus" viewBox="0 0 16 16">
+                                        <path d="M8 4a.5.5 0 0 1 .5.5v3h3a.5.5 0 0 1 0 1h-3v3a.5.5 0 0 1-1 0v-3h-3a.5.5 0 0 1 0-1h3v-3A.5.5 0 0 1 8 4z"/>
+                                    </svg>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="amountInput" class="form-label">金额</label>
+                            <div class="input-group">
+                                <span class="input-group-text">¥</span>
+                                <input type="number" class="form-control" id="amountInput" step="0.01" min="0.01" placeholder="0.00" required>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="dateInput" class="form-label">日期</label>
+                            <input type="date" class="form-control" id="dateInput" required>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="noteInput" class="form-label">备注</label>
+                            <input type="text" class="form-control" id="noteInput" placeholder="可选填...">
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                    <button type="button" class="btn btn-primary" onclick="saveRecord()">保存</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="addCategoryModal" tabindex="-1" aria-labelledby="addCategoryModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-sm">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="addCategoryModalLabel">添加新分类</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="addCategoryForm">
+                        <div class="mb-3">
+                            <label class="form-label">分类类型</label>
+                            <div class="btn-group w-100" role="group">
+                                <input type="radio" class="btn-check" name="newCategoryType" id="newCategoryTypeExpense" value="支出" checked autocomplete="off">
+                                <label class="btn btn-outline-danger" for="newCategoryTypeExpense">支出</label>
+                                <input type="radio" class="btn-check" name="newCategoryType" id="newCategoryTypeIncome" value="收入" autocomplete="off">
+                                <label class="btn btn-outline-success" for="newCategoryTypeIncome">收入</label>
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <label for="newCategoryName" class="form-label">分类名称</label>
+                            <input type="text" class="form-control" id="newCategoryName" placeholder="请输入分类名称" required>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                    <button type="button" class="btn btn-primary" onclick="saveNewCategory()">添加</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="toast-container position-fixed bottom-0 end-0 p-3" style="z-index: 1100;">
+        <div id="successToast" class="toast align-items-center text-bg-success border-0" role="alert" aria-live="assertive" aria-atomic="true">
+            <div class="d-flex">
+                <div class="toast-body">
+                    操作成功！
+                </div>
+                <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+            </div>
+        </div>
+        <div id="errorToast" class="toast align-items-center text-bg-danger border-0" role="alert" aria-live="assertive" aria-atomic="true">
+            <div class="d-flex">
+                <div class="toast-body">
+                    操作失败！
+                </div>
+                <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        document.getElementById('dateInput').valueAsDate = new Date();
+
+        document.querySelectorAll('input[name="recordType"]').forEach(radio => {
+            radio.addEventListener('change', updateCategorySelect);
+        });
+
+        function updateCategorySelect() {
+            const recordType = document.querySelector('input[name="recordType"]:checked').value;
+            const expenseOptGroup = document.getElementById('expenseCategories');
+            const incomeOptGroup = document.getElementById('incomeCategories');
+            
+            if (recordType === '支出') {
+                expenseOptGroup.style.display = '';
+                incomeOptGroup.style.display = 'none';
+                if (expenseOptGroup.children.length > 0) {
+                    expenseOptGroup.children[0].selected = true;
+                }
+            } else {
+                expenseOptGroup.style.display = 'none';
+                incomeOptGroup.style.display = '';
+                if (incomeOptGroup.children.length > 0) {
+                    incomeOptGroup.children[0].selected = true;
+                }
+            }
+        }
+
+        updateCategorySelect();
+
+        function showAddCategory() {
+            const recordType = document.querySelector('input[name="recordType"]:checked').value;
+            if (recordType === '支出') {
+                document.getElementById('newCategoryTypeExpense').checked = true;
+            } else {
+                document.getElementById('newCategoryTypeIncome').checked = true;
+            }
+            
+            const addRecordModal = bootstrap.Modal.getInstance(document.getElementById('addRecordModal'));
+            addRecordModal.hide();
+            
+            const addCategoryModal = new bootstrap.Modal(document.getElementById('addCategoryModal'));
+            addCategoryModal.show();
+            
+            document.getElementById('addCategoryModal').addEventListener('hidden.bs.modal', function handler() {
+                addRecordModal.show();
+                document.getElementById('addCategoryModal').removeEventListener('hidden.bs.modal', handler);
+            }, { once: true });
+        }
+
+        async function saveNewCategory() {
+            const type = document.querySelector('input[name="newCategoryType"]:checked').value;
+            const name = document.getElementById('newCategoryName').value.trim();
+            
+            if (!name) {
+                showErrorToast('请输入分类名称');
+                return;
+            }
+
+            try {
+                const response = await fetch('/api/categories', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ name, type })
+                });
+
+                const data = await response.json();
+                
+                if (data.success) {
+                    showSuccessToast('分类添加成功');
+                    
+                    const select = document.getElementById('categorySelect');
+                    const optGroup = type === '支出' ? 
+                        document.getElementById('expenseCategories') : 
+                        document.getElementById('incomeCategories');
+                    
+                    const option = document.createElement('option');
+                    option.value = data.category.id;
+                    option.textContent = data.category.name;
+                    optGroup.appendChild(option);
+                    
+                    const categoryFilter = document.getElementById('categoryFilter');
+                    const filterOptGroup = Array.from(categoryFilter.querySelectorAll('optgroup')).find(
+                        og => og.label === (type === '支出' ? '支出分类' : '收入分类')
+                    );
+                    if (filterOptGroup) {
+                        const filterOption = document.createElement('option');
+                        filterOption.value = data.category.id;
+                        filterOption.textContent = data.category.name;
+                        filterOptGroup.appendChild(filterOption);
+                    }
+                    
+                    bootstrap.Modal.getInstance(document.getElementById('addCategoryModal')).hide();
+                } else {
+                    showErrorToast(data.error || '添加失败');
+                }
+            } catch (error) {
+                showErrorToast('网络错误');
+            }
+        }
+
+        async function saveRecord() {
+            const type = document.querySelector('input[name="recordType"]:checked').value;
+            const category_id = document.getElementById('categorySelect').value;
+            const amount = parseFloat(document.getElementById('amountInput').value);
+            const date = document.getElementById('dateInput').value;
+            const note = document.getElementById('noteInput').value.trim();
+
+            if (!amount || amount <= 0) {
+                showErrorToast('请输入有效的金额');
+                return;
+            }
+
+            if (!date) {
+                showErrorToast('请选择日期');
+                return;
+            }
+
+            try {
+                const response = await fetch('/api/records', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        type,
+                        category_id: parseInt(category_id),
+                        amount,
+                        date,
+                        note
+                    })
+                });
+
+                const data = await response.json();
+                
+                if (data.success) {
+                    showSuccessToast('记账成功');
+                    bootstrap.Modal.getInstance(document.getElementById('addRecordModal')).hide();
+                    
+                    document.getElementById('addRecordForm').reset();
+                    document.getElementById('dateInput').valueAsDate = new Date();
+                    
+                    loadRecords();
+                } else {
+                    showErrorToast(data.error || '保存失败');
+                }
+            } catch (error) {
+                showErrorToast('网络错误');
+            }
+        }
+
+        async function loadRecords() {
+            const typeFilter = document.querySelector('input[name="typeFilter"]:checked').value;
+            const categoryFilter = document.getElementById('categoryFilter').value;
+            
+            let url = '/api/records';
+            const params = [];
+            
+            if (typeFilter !== '全部') {
+                params.push(`type=${encodeURIComponent(typeFilter)}`);
+            }
+            if (categoryFilter) {
+                params.push(`category=${categoryFilter}`);
+            }
+            
+            if (params.length > 0) {
+                url += '?' + params.join('&');
+            }
+
+            try {
+                const response = await fetch(url);
+                const data = await response.json();
+                
+                updateBalanceDisplay(data.balance, data.income, data.expense);
+                updateRecordsTable(data.records);
+            } catch (error) {
+                console.error('加载记录失败:', error);
+            }
+        }
+
+        function updateBalanceDisplay(balance, income, expense) {
+            const balanceCard = document.querySelector('.balance-card');
+            const html = `
+                <div class="row text-center">
+                    <div class="col-md-4 mb-3 mb-md-0">
+                        <h6 class="opacity-75 mb-1">本月总收入</h6>
+                        <h3 class="income-text mb-0">+¥${income.toFixed(2)}</h3>
+                    </div>
+                    <div class="col-md-4 mb-3 mb-md-0">
+                        <h6 class="opacity-75 mb-1">本月总支出</h6>
+                        <h3 class="text-white mb-0">-¥${expense.toFixed(2)}</h3>
+                    </div>
+                    <div class="col-md-4">
+                        <h6 class="opacity-75 mb-1">本月结余</h6>
+                        <h3 class="${balance >= 0 ? 'income-text' : 'expense-text'} mb-0">
+                            ${balance >= 0 ? '+' : ''}¥${balance.toFixed(2)}
+                        </h3>
+                    </div>
+                </div>
+            `;
+            balanceCard.innerHTML = html;
+        }
+
+        function updateRecordsTable(records) {
+            const tbody = document.getElementById('recordsTableBody');
+            
+            if (records.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="5" class="text-center text-muted py-5">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" fill="currentColor" class="bi bi-receipt-cutoff mb-3 opacity-50" viewBox="0 0 16 16">
+                                <path d="M3 4.5a.5.5 0 0 1 .5-.5h6a.5.5 0 0 1 0 1h-6a.5.5 0 0 1-.5-.5zm0 2a.5.5 0 0 1 .5-.5h6a.5.5 0 0 1 0 1h-6a.5.5 0 0 1-.5-.5zm0 2a.5.5 0 0 1 .5-.5h6a.5.5 0 0 1 0 1h-6a.5.5 0 0 1-.5-.5zm0 2a.5.5 0 0 1 .5-.5h6a.5.5 0 0 1 0 1h-6a.5.5 0 0 1-.5-.5zM11.5 4a.5.5 0 0 0 0 1h1a.5.5 0 0 0 0-1h-1zm0 2a.5.5 0 0 0 0 1h1a.5.5 0 0 0 0-1h-1zm0 2a.5.5 0 0 0 0 1h1a.5.5 0 0 0 0-1h-1zm0 2a.5.5 0 0 0 0 1h1a.5.5 0 0 0 0-1h-1z"/>
+                                <path d="M2.354.646a.5.5 0 0 0-.801.13l-.5 1A.5.5 0 0 0 1 2v13H.5a.5.5 0 0 0 0 1h15a.5.5 0 0 0 0-1H15V2a.5.5 0 0 0-.053-.224l-.5-1a.5.5 0 0 0-.8-.13L13 2.293l-.646-.647a.5.5 0 0 0-.708 0L11 2.293l-.646-.647a.5.5 0 0 0-.708 0L9 2.293 8.354 1.646a.5.5 0 0 0-.708 0L7 2.293 6.354 1.646a.5.5 0 0 0-.708 0L5 2.293 4.354 1.646a.5.5 0 0 0-.708 0L3 2.293 2.354 1.646l-.001-.001.001-.001a.5.5 0 0 0-.001-.001l.646-.647a.5.5 0 0 0-.708 0L2 2.293l-.646-.647a.5.5 0 0 0-.8-.13l-.5 1A.5.5 0 0 0 0 2v13h.5V2.707l.146-.147L1.354 1.91l.646.647.646-.647.646.647.646-.647.646.647.646-.647.646.647.646-.647.646.647.646-.647.646.647.646-.647.646.647V15H16V2a.5.5 0 0 0-.053-.224l-.5-1a.5.5 0 0 0-.8-.13L14 2.293l-.646-.647a.5.5 0 0 0-.708 0L12 2.293l-.646-.647a.5.5 0 0 0-.708 0L10 2.293 9.354 1.646a.5.5 0 0 0-.708 0L8 2.293 7.354 1.646a.5.5 0 0 0-.708 0L6 2.293 5.354 1.646a.5.5 0 0 0-.708 0L4 2.293 3.354 1.646a.5.5 0 0 0-.708 0L2 2.293l-.646-.647a.5.5 0 0 0-.8-.13l-.5 1A.5.5 0 0 0 0 2v13h.5V2.707l.146-.147L1.354 1.91l.646.647.646-.647.646.647.646-.647.646.647.646-.647.646.647.646-.647.646.647.646-.647.646.647.646-.647.646.647V15H16V2a.5.5 0 0 0-.053-.224l-.5-1a.5.5 0 0 0-.8-.13z"/>
+                            </svg>
+                            <p>暂无记账记录</p>
+                            <p class="text-sm">点击右下角的按钮开始记账吧！</p>
+                        </td>
+                    </tr>
+                `;
+            } else {
+                tbody.innerHTML = records.map(record => `
+                    <tr>
+                        <td>${record.date}</td>
+                        <td>
+                            ${record.type === '收入' ? 
+                                '<span class="badge bg-success">收入</span>' : 
+                                '<span class="badge bg-danger">支出</span>'}
+                        </td>
+                        <td>${record.category_name || '未分类'}</td>
+                        <td class="${record.type === '收入' ? 'income-text' : 'expense-text'}">
+                            ${record.type === '收入' ? '+' : '-'}¥${record.amount.toFixed(2)}
+                        </td>
+                        <td>${record.note || '-'}</td>
+                    </tr>
+                `).join('');
+            }
+        }
+
+        function applyFilters() {
+            loadRecords();
+        }
+
+        function showSuccessToast(message) {
+            const toastEl = document.getElementById('successToast');
+            toastEl.querySelector('.toast-body').textContent = message || '操作成功！';
+            const toast = new bootstrap.Toast(toastEl);
+            toast.show();
+        }
+
+        function showErrorToast(message) {
+            const toastEl = document.getElementById('errorToast');
+            toastEl.querySelector('.toast-body').textContent = message || '操作失败！';
+            const toast = new bootstrap.Toast(toastEl);
+            toast.show();
+        }
+
+        document.querySelectorAll('input[name="typeFilter"]').forEach(radio => {
+            radio.addEventListener('change', loadRecords);
+        });
+    </script>
+</body>
+</html>

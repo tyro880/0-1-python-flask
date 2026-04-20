@@ -78,8 +78,14 @@
         </div>
 
         <div class="card mb-4">
-            <div class="card-header bg-light">
+            <div class="card-header bg-light d-flex justify-content-between align-items-center">
                 <h5 class="mb-0">筛选记录</h5>
+                <button class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#budgetModal">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-piggy-bank-fill me-2" viewBox="0 0 16 16">
+                        <path d="M7.967.747a1.5 1.5 0 0 1 1.976 0l1.482 1.143c.663.51 1.004 1.307 1.004 2.133v6.043a.5.5 0 0 1-.5.5H9.673v.5c0 .276-.224.5-.5.5h-2.346a.5.5 0 0 1-.5-.5v-.5H3.5a.5.5 0 0 1-.5-.5V4.023c0-.826.341-1.623 1.004-2.133l1.482-1.143a1.5 1.5 0 0 1 1.976 0m.014 1.862a.5.5 0 0 0-.65.477v.995c.017.25.084.487.187.703.105.217.25.396.438.536.187.14.411.243.662.243.25 0 .474-.102.663-.243.188-.14.333-.32.437-.536.103-.216.17-.453.187-.703v-.995a.5.5 0 0 0-.65-.477M5.003 4a.5.5 0 0 1 .5-.5h5a.5.5 0 0 1 .5.5v.294c.317.104.619.193.91.263V5h3a1 1 0 0 1 1 1v1a1 1 0 0 1-1 1h-.095c.31.18.611.303.909.372l.17.085.096.048a1.996 1.996 0 0 1 1.02.563.5.5 0 0 1-.086.832l-.316.218a2.124 2.124 0 0 1-1.28.566 6.6 6.6 0 0 1-1.589.18c-.538 0-1.073-.043-1.603-.129a2.127 2.127 0 0 1-1.28-.566l-.316-.217a.5.5 0 0 1-.086-.832 1.996 1.996 0 0 1 1.02-.563l.096-.048.17-.085c.298-.14.599-.258.909-.372H3a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h3v-.294a5.006 5.006 0 0 1 .91-.263zM5 10a1 1 0 0 1 1-1h4a1 1 0 1 1 0 2H6a1 1 0 0 1-1-1m-2.5 1.5a.5.5 0 1 1-1 0 .5.5 0 0 1 1 0M14.5 13a.5.5 0 1 1-1 0 .5.5 0 0 1 1 0"/>
+                    </svg>
+                    设置预算
+                </button>
             </div>
             <div class="card-body">
                 <div class="row g-3">
@@ -138,6 +144,7 @@
                                 <th>类型</th>
                                 <th>分类</th>
                                 <th>金额</th>
+                                <th>预算进度</th>
                                 <th>备注</th>
                             </tr>
                         </thead>
@@ -156,11 +163,25 @@
                                 <td class="{% if record.type == '收入' %}income-text{% else %}expense-text{% endif %}">
                                     {% if record.type == '收入' %}+{% else %}-{% endif %}¥{{ "%.2f"|format(record.amount) }}
                                 </td>
+                                <td>
+                                    {% if record.type == '支出' %}
+                                    <div class="budget-progress">
+                                        <div class="progress">
+                                            <div class="progress-bar" role="progressbar" style="width: 0%" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100"></div>
+                                        </div>
+                                        <div class="text-xs text-muted mt-1">
+                                            暂无预算
+                                        </div>
+                                    </div>
+                                    {% else %}
+                                    <span class="text-muted">-</span>
+                                    {% endif %}
+                                </td>
                                 <td>{{ record.note or '-' }}</td>
                             </tr>
                             {% else %}
                             <tr>
-                                <td colspan="5" class="text-center text-muted py-5">
+                                <td colspan="6" class="text-center text-muted py-5">
                                     <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" fill="currentColor" class="bi bi-receipt-cutoff mb-3 opacity-50" viewBox="0 0 16 16">
                                         <path d="M3 4.5a.5.5 0 0 1 .5-.5h6a.5.5 0 0 1 0 1h-6a.5.5 0 0 1-.5-.5zm0 2a.5.5 0 0 1 .5-.5h6a.5.5 0 0 1 0 1h-6a.5.5 0 0 1-.5-.5zm0 2a.5.5 0 0 1 .5-.5h6a.5.5 0 0 1 0 1h-6a.5.5 0 0 1-.5-.5zm0 2a.5.5 0 0 1 .5-.5h6a.5.5 0 0 1 0 1h-6a.5.5 0 0 1-.5-.5zM11.5 4a.5.5 0 0 0 0 1h1a.5.5 0 0 0 0-1h-1zm0 2a.5.5 0 0 0 0 1h1a.5.5 0 0 0 0-1h-1zm0 2a.5.5 0 0 0 0 1h1a.5.5 0 0 0 0-1h-1zm0 2a.5.5 0 0 0 0 1h1a.5.5 0 0 0 0-1h-1z"/>
                                         <path d="M2.354.646a.5.5 0 0 0-.801.13l-.5 1A.5.5 0 0 0 1 2v13H.5a.5.5 0 0 0 0 1h15a.5.5 0 0 0 0-1H15V2a.5.5 0 0 0-.053-.224l-.5-1a.5.5 0 0 0-.8-.13L13 2.293l-.646-.647a.5.5 0 0 0-.708 0L11 2.293l-.646-.647a.5.5 0 0 0-.708 0L9 2.293 8.354 1.646a.5.5 0 0 0-.708 0L7 2.293 6.354 1.646a.5.5 0 0 0-.708 0L5 2.293 4.354 1.646a.5.5 0 0 0-.708 0L3 2.293 2.354 1.646l-.001-.001.001-.001a.5.5 0 0 0-.001-.001l.646-.647a.5.5 0 0 0-.708 0L2 2.293l-.646-.647a.5.5 0 0 0-.8-.13l-.5 1A.5.5 0 0 0 0 2v13h.5V2.707l.146-.147L1.354 1.91l.646.647.646-.647.646.647.646-.647.646.647.646-.647.646.647.646-.647.646.647.646-.647.646.647.646-.647.646.647V15H16V2a.5.5 0 0 0-.053-.224l-.5-1a.5.5 0 0 0-.8-.13L14 2.293l-.646-.647a.5.5 0 0 0-.708 0L12 2.293l-.646-.647a.5.5 0 0 0-.708 0L10 2.293 9.354 1.646a.5.5 0 0 0-.708 0L8 2.293 7.354 1.646a.5.5 0 0 0-.708 0L6 2.293 5.354 1.646a.5.5 0 0 0-.708 0L4 2.293 3.354 1.646a.5.5 0 0 0-.708 0L2 2.293l-.646-.647a.5.5 0 0 0-.8-.13l-.5 1A.5.5 0 0 0 0 2v13h.5V2.707l.146-.147L1.354 1.91l.646.647.646-.647.646.647.646-.647.646.647.646-.647.646.647.646-.647.646.647.646-.647.646.647.646-.647.646.647V15H16V2a.5.5 0 0 0-.053-.224l-.5-1a.5.5 0 0 0-.8-.13z"/>
@@ -279,6 +300,43 @@
                 <div class="modal-footer">
                     <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
                     <button type="button" class="btn btn-primary" onclick="saveNewCategory()">添加</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="budgetModal" tabindex="-1" aria-labelledby="budgetModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="budgetModalLabel">设置本月预算</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div id="budgetForm">
+                        {% for cat in expense_categories %}
+                        <div class="mb-3">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <label class="form-label mb-0">{{ cat.name }}</label>
+                                <span id="budget-amount-{{ cat.id }}" class="text-sm text-muted">
+                                    {% if budgets.get(cat.id) %}
+                                    已有预算: ¥{{ "%.2f"|format(budgets[cat.id].amount) }}
+                                    {% else %}
+                                    暂无预算
+                                    {% endif %}
+                                </span>
+                            </div>
+                            <div class="input-group">
+                                <span class="input-group-text">¥</span>
+                                <input type="number" class="form-control budget-input" id="budget-{{ cat.id }}" step="0.01" min="0" placeholder="0.00">
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                    <button type="button" class="btn btn-primary" onclick="saveBudgets()">保存预算</button>
                 </div>
             </div>
         </div>
@@ -475,7 +533,7 @@
                 const data = await response.json();
                 
                 updateBalanceDisplay(data.balance, data.income, data.expense);
-                updateRecordsTable(data.records);
+                updateRecordsTable(data.records, data.budgets);
             } catch (error) {
                 console.error('加载记录失败:', error);
             }
@@ -504,16 +562,16 @@
             balanceCard.innerHTML = html;
         }
 
-        function updateRecordsTable(records) {
+        async function updateRecordsTable(records, budgets) {
             const tbody = document.getElementById('recordsTableBody');
             
             if (records.length === 0) {
                 tbody.innerHTML = `
                     <tr>
-                        <td colspan="5" class="text-center text-muted py-5">
+                        <td colspan="6" class="text-center text-muted py-5">
                             <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" fill="currentColor" class="bi bi-receipt-cutoff mb-3 opacity-50" viewBox="0 0 16 16">
                                 <path d="M3 4.5a.5.5 0 0 1 .5-.5h6a.5.5 0 0 1 0 1h-6a.5.5 0 0 1-.5-.5zm0 2a.5.5 0 0 1 .5-.5h6a.5.5 0 0 1 0 1h-6a.5.5 0 0 1-.5-.5zm0 2a.5.5 0 0 1 .5-.5h6a.5.5 0 0 1 0 1h-6a.5.5 0 0 1-.5-.5zm0 2a.5.5 0 0 1 .5-.5h6a.5.5 0 0 1 0 1h-6a.5.5 0 0 1-.5-.5zM11.5 4a.5.5 0 0 0 0 1h1a.5.5 0 0 0 0-1h-1zm0 2a.5.5 0 0 0 0 1h1a.5.5 0 0 0 0-1h-1zm0 2a.5.5 0 0 0 0 1h1a.5.5 0 0 0 0-1h-1zm0 2a.5.5 0 0 0 0 1h1a.5.5 0 0 0 0-1h-1z"/>
-                                <path d="M2.354.646a.5.5 0 0 0-.801.13l-.5 1A.5.5 0 0 0 1 2v13H.5a.5.5 0 0 0 0 1h15a.5.5 0 0 0 0-1H15V2a.5.5 0 0 0-.053-.224l-.5-1a.5.5 0 0 0-.8-.13L13 2.293l-.646-.647a.5.5 0 0 0-.708 0L11 2.293l-.646-.647a.5.5 0 0 0-.708 0L9 2.293 8.354 1.646a.5.5 0 0 0-.708 0L7 2.293 6.354 1.646a.5.5 0 0 0-.708 0L5 2.293 4.354 1.646a.5.5 0 0 0-.708 0L3 2.293 2.354 1.646l-.001-.001.001-.001a.5.5 0 0 0-.001-.001l.646-.647a.5.5 0 0 0-.708 0L2 2.293l-.646-.647a.5.5 0 0 0-.8-.13l-.5 1A.5.5 0 0 0 0 2v13h.5V2.707l.146-.147L1.354 1.91l.646.647.646-.647.646.647.646-.647.646.647.646-.647.646.647.646-.647.646.647.646-.647.646.647.646-.647.646.647V15H16V2a.5.5 0 0 0-.053-.224l-.5-1a.5.5 0 0 0-.8-.13L14 2.293l-.646-.647a.5.5 0 0 0-.708 0L12 2.293l-.646-.647a.5.5 0 0 0-.708 0L10 2.293 9.354 1.646a.5.5 0 0 0-.708 0L8 2.293 7.354 1.646a.5.5 0 0 0-.708 0L6 2.293 5.354 1.646a.5.5 0 0 0-.708 0L4 2.293 3.354 1.646a.5.5 0 0 0-.708 0L2 2.293l-.646-.647a.5.5 0 0 0-.8-.13l-.5 1A.5.5 0 0 0 0 2v13h.5V2.707l.146-.147L1.354 1.91l.646.647.646-.647.646.647.646-.647.646.647.646-.647.646.647.646-.647.646.647.646-.647.646.647.646-.647.646.647V15H16V2a.5.5 0 0 0-.053-.224l-.5-1a.5.5 0 0 0-.8-.13z"/>
+                                <path d="M2.354.646a.5.5 0 0 0-.801.13l-.5 1A.5.5 0 0 0 1 2v13H.5a.5.5 0 0 0 0 1h15a.5.5 0 0 0 0-1H15V2a.5.5 0 0 0-.053-.224l-.5-1a.5.5 0 0 0-.8-.13L13 2.293l-.646-.647a.5.5 0 0 0-.708 0L11 2.293l-.646-.647a.5.5 0 0 0-.708 0L9 2.293 8.354 1.646a.5.5 0 0 0-.708 0L7 2.293 6.354 1.646a.5.5 0 0 0-.708 0L5 2.293 4.354 1.646a.5.5 0 0 0-.708 0L3 2.293 2.354 1.646l-.001-.001.001-.001a.5.5 0 0 0-.001-.001l.646-.647a.5.5 0 0 0-.708 0L2 2.293l-.646-.647a.5.5 0 0 0-.8-.13l-.5 1A.5.5 0 0 0 0 2v13h.5V2.707l.146-.147L1.354 1.91l.646.647.646-.647.646.647.646-.647.646.647.646-.647.646.647.646-.647.646.647.646-.647.646.647.646-.647.647.647V15H16V2a.5.5 0 0 0-.053-.224l-.5-1a.5.5 0 0 0-.8-.13L14 2.293l-.646-.647a.5.5 0 0 0-.708 0L12 2.293l-.646-.647a.5.5 0 0 0-.708 0L10 2.293 9.354 1.646a.5.5 0 0 0-.708 0L8 2.293 7.354 1.646a.5.5 0 0 0-.708 0L6 2.293 5.354 1.646a.5.5 0 0 0-.708 0L4 2.293 3.354 1.646a.5.5 0 0 0-.708 0L2 2.293l-.646-.647a.5.5 0 0 0-.8-.13l-.5 1A.5.5 0 0 0 0 2v13h.5V2.707l.146-.147L1.354 1.91l.646.647.646-.647.646.647.646-.647.646.647.646-.647.646.647.646-.647.646.647.646-.647.646.647.646-.647.647.647V15H16V2a.5.5 0 0 0-.053-.224l-.5-1a.5.5 0 0 0-.8-.13z"/>
                             </svg>
                             <p>暂无记账记录</p>
                             <p class="text-sm">点击右下角的按钮开始记账吧！</p>
@@ -521,26 +579,128 @@
                     </tr>
                 `;
             } else {
-                tbody.innerHTML = records.map(record => `
-                    <tr>
-                        <td>${record.date}</td>
-                        <td>
-                            ${record.type === '收入' ? 
-                                '<span class="badge bg-success">收入</span>' : 
-                                '<span class="badge bg-danger">支出</span>'}
-                        </td>
-                        <td>${record.category_name || '未分类'}</td>
-                        <td class="${record.type === '收入' ? 'income-text' : 'expense-text'}">
-                            ${record.type === '收入' ? '+' : '-'}¥${record.amount.toFixed(2)}
-                        </td>
-                        <td>${record.note || '-'}</td>
-                    </tr>
-                `).join('');
+                const rows = await Promise.all(records.map(async (record) => {
+                    let budgetProgressHtml = '<span class="text-muted">-</span>';
+                    let rowClass = '';
+                    
+                    if (record.type === '支出' && record.category_id) {
+                        const budget = budgets[record.category_id];
+                        if (budget) {
+                            try {
+                                const response = await fetch(`/api/category-expense?category_id=${record.category_id}`);
+                                const data = await response.json();
+                                const expense = data.expense || 0;
+                                const budgetAmount = budget.amount;
+                                const percentage = Math.min((expense / budgetAmount) * 100, 100);
+                                const progressClass = percentage > 100 ? 'bg-danger' : percentage > 80 ? 'bg-warning' : 'bg-primary';
+                                
+                                if (percentage > 100) {
+                                    rowClass = 'table-danger';
+                                }
+                                
+                                budgetProgressHtml = `
+                                    <div class="budget-progress">
+                                        <div class="progress">
+                                            <div class="progress-bar ${progressClass}" role="progressbar" style="width: ${percentage}%" aria-valuenow="${percentage}" aria-valuemin="0" aria-valuemax="100"></div>
+                                        </div>
+                                        <div class="text-xs text-muted mt-1">
+                                            ¥${expense.toFixed(2)} / ¥${budgetAmount.toFixed(2)} (${percentage.toFixed(0)}%)
+                                        </div>
+                                    </div>
+                                `;
+                            } catch (error) {
+                                console.error('加载分类支出失败:', error);
+                                budgetProgressHtml = `
+                                    <div class="budget-progress">
+                                        <div class="progress">
+                                            <div class="progress-bar" role="progressbar" style="width: 0%" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100"></div>
+                                        </div>
+                                        <div class="text-xs text-muted mt-1">
+                                            计算中...
+                                        </div>
+                                    </div>
+                                `;
+                            }
+                        } else {
+                            budgetProgressHtml = `
+                                <div class="budget-progress">
+                                    <div class="progress">
+                                        <div class="progress-bar" role="progressbar" style="width: 0%" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100"></div>
+                                    </div>
+                                    <div class="text-xs text-muted mt-1">
+                                        暂无预算
+                                    </div>
+                                </div>
+                            `;
+                        }
+                    }
+                    
+                    return `
+                        <tr class="${rowClass}">
+                            <td>${record.date}</td>
+                            <td>
+                                ${record.type === '收入' ? 
+                                    '<span class="badge bg-success">收入</span>' : 
+                                    '<span class="badge bg-danger">支出</span>'}
+                            </td>
+                            <td>${record.category_name || '未分类'}</td>
+                            <td class="${record.type === '收入' ? 'income-text' : 'expense-text'}">
+                                ${record.type === '收入' ? '+' : '-' }¥${record.amount.toFixed(2)}
+                            </td>
+                            <td>${budgetProgressHtml}</td>
+                            <td>${record.note || '-'}</td>
+                        </tr>
+                    `;
+                }));
+                
+                tbody.innerHTML = rows.join('');
             }
         }
 
-        function applyFilters() {
-            loadRecords();
+        async function applyFilters() {
+            await loadRecords();
+        }
+
+        async function saveBudgets() {
+            const budgetInputs = document.querySelectorAll('.budget-input');
+            const budgets = [];
+            
+            budgetInputs.forEach(input => {
+                const categoryId = parseInt(input.id.split('-')[1]);
+                const amount = parseFloat(input.value) || 0;
+                if (amount > 0) {
+                    budgets.push({ category_id: categoryId, amount });
+                }
+            });
+            
+            if (budgets.length === 0) {
+                showErrorToast('请至少设置一个预算');
+                return;
+            }
+            
+            try {
+                const promises = budgets.map(async (budget) => {
+                    const response = await fetch('/api/budgets', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(budget)
+                    });
+                    return response.json();
+                });
+                
+                const results = await Promise.all(promises);
+                const allSuccess = results.every(result => result.success);
+                
+                if (allSuccess) {
+                    showSuccessToast('预算保存成功');
+                    bootstrap.Modal.getInstance(document.getElementById('budgetModal')).hide();
+                    await loadRecords();
+                } else {
+                    showErrorToast('部分预算保存失败');
+                }
+            } catch (error) {
+                showErrorToast('网络错误');
+            }
         }
 
         function showSuccessToast(message) {

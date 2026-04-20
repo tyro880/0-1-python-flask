@@ -67,6 +67,20 @@ def init_db():
             )
         ''')
         
+        cursor.execute('''
+            CREATE TABLE IF NOT EXISTS budgets (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                category_id INTEGER NOT NULL,
+                year INTEGER NOT NULL,
+                month INTEGER NOT NULL,
+                amount REAL NOT NULL,
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL,
+                FOREIGN KEY (category_id) REFERENCES categories (id),
+                UNIQUE(category_id, year, month)
+            )
+        ''')
+        
         conn.commit()
 
 def get_current_month():
@@ -99,12 +113,54 @@ def get_categories(type_filter=None):
             cursor.execute('SELECT * FROM categories ORDER BY type, is_default DESC, id')
         return [dict(row) for row in cursor.fetchall()]
 
+def get_budgets(year, month):
+    with db_connection() as conn:
+        cursor = conn.cursor()
+        cursor.execute('''
+            SELECT b.*, c.name as category_name
+            FROM budgets b
+            LEFT JOIN categories c ON b.category_id = c.id
+            WHERE b.year = ? AND b.month = ?
+        ''', (year, month))
+        return {dict(row)['category_id']: dict(row) for row in cursor.fetchall()}
+
+def set_budget(category_id, year, month, amount):
+    with db_connection() as conn:
+        cursor = conn.cursor()
+        now = datetime.now().isoformat()
+        try:
+            cursor.execute('''
+                INSERT INTO budgets (category_id, year, month, amount, created_at, updated_at)
+                VALUES (?, ?, ?, ?, ?, ?)
+            ''', (category_id, year, month, amount, now, now))
+        except sqlite3.IntegrityError:
+            cursor.execute('''
+                UPDATE budgets
+                SET amount = ?, updated_at = ?
+                WHERE category_id = ? AND year = ? AND month = ?
+            ''', (amount, now, category_id, year, month))
+        conn.commit()
+
+def get_category_expense(category_id, year, month):
+    with db_connection() as conn:
+        cursor = conn.cursor()
+        cursor.execute('''
+            SELECT SUM(amount) as total
+            FROM records
+            WHERE category_id = ? AND type = '支出' AND 
+                  strftime('%Y', date) = ? AND strftime('%m', date) = ?
+        ''', (category_id, str(year), f'{month:02d}'))
+        result = cursor.fetchone()
+        return result['total'] if result['total'] else 0
+
 @app.route('/')
 def index():
     year, month = get_current_month()
     records = get_month_records(year, month)
     balance, income, expense = calculate_balance(records)
     categories = get_categories()
+    budgets = get_budgets(year, month)
+    expense_categories = [cat for cat in categories if cat['type'] == '支出']
     
     return render_template('index.html', 
                          records=records,
@@ -112,6 +168,8 @@ def index():
                          income=income,
                          expense=expense,
                          categories=categories,
+                         expense_categories=expense_categories,
+                         budgets=budgets,
                          year=year,
                          month=month)
 
@@ -131,12 +189,14 @@ def get_records():
         records = [r for r in records if r['category_id'] == category_filter]
     
     balance, income, expense = calculate_balance(records)
+    budgets = get_budgets(year, month)
     
     return jsonify({
         'records': records,
         'balance': balance,
         'income': income,
-        'expense': expense
+        'expense': expense,
+        'budgets': budgets
     })
 
 @app.route('/api/records', methods=['POST'])
@@ -198,6 +258,42 @@ def add_category():
     except sqlite3.IntegrityError:
         return jsonify({'success': False, 'error': '分类名称已存在'}), 400
 
+@app.route('/api/budgets', methods=['GET'])
+def get_budgets_api():
+    year = request.args.get('year', default=get_current_month()[0], type=int)
+    month = request.args.get('month', default=get_current_month()[1], type=int)
+    budgets = get_budgets(year, month)
+    return jsonify({'budgets': budgets})
+
+@app.route('/api/budgets', methods=['POST'])
+def set_budget_api():
+    data = request.json
+    category_id = data.get('category_id')
+    year = data.get('year', get_current_month()[0])
+    month = data.get('month', get_current_month()[1])
+    amount = float(data.get('amount', 0))
+    
+    if not category_id or amount < 0:
+        return jsonify({'success': False, 'error': '分类ID和金额不能为空，金额必须大于等于0'}), 400
+    
+    try:
+        set_budget(category_id, year, month, amount)
+        return jsonify({'success': True})
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+@app.route('/api/category-expense')
+def get_category_expense_api():
+    category_id = request.args.get('category_id', type=int)
+    year = request.args.get('year', default=get_current_month()[0], type=int)
+    month = request.args.get('month', default=get_current_month()[1], type=int)
+    
+    if not category_id:
+        return jsonify({'success': False, 'error': '分类ID不能为空'}), 400
+    
+    expense = get_category_expense(category_id, year, month)
+    return jsonify({'expense': expense})
+
 @app.route('/statistics')
 def statistics():
     year, month = get_current_month()
@@ -230,9 +326,15 @@ def statistics():
     
     balance, total_income, total_expense = calculate_balance(records)
     
+    budgets = get_budgets(year, month)
+    budget_by_category = {}
+    for cat_id, budget in budgets.items():
+        budget_by_category[budget['category_name']] = budget['amount']
+    
     return render_template('statistics.html',
                          expense_by_category=expense_by_category,
                          income_by_category=income_by_category,
+                         budget_by_category=budget_by_category,
                          sorted_days=sorted_days,
                          income_series=income_series,
                          expense_series=expense_series,
@@ -276,9 +378,15 @@ def statistics_api():
     
     balance, total_income, total_expense = calculate_balance(records)
     
+    budgets = get_budgets(year, month)
+    budget_by_category = {}
+    for cat_id, budget in budgets.items():
+        budget_by_category[budget['category_name']] = budget['amount']
+    
     return jsonify({
         'expense_by_category': expense_by_category,
         'income_by_category': income_by_category,
+        'budget_by_category': budget_by_category,
         'sorted_days': sorted_days,
         'income_series': income_series,
         'expense_series': expense_series,

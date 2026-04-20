@@ -132,8 +132,13 @@
 
         <div class="card">
             <div class="card-header bg-light d-flex justify-content-between align-items-center">
-                <h5 class="mb-0">记账记录</h5>
-                <span class="badge bg-secondary">{{ records|length }} 条记录</span>
+                <div class="d-flex align-items-center gap-3">
+                    <h5 class="mb-0">记账记录</h5>
+                    <div class="input-group" style="width: 150px;">
+                        <input type="month" class="form-control" id="monthSelector" value="{{ "%04d-%02d"|format(year, month) }}">
+                    </div>
+                </div>
+                <span id="recordCountBadge" class="badge bg-secondary">{{ records|length }} 条记录</span>
             </div>
             <div class="card-body p-0">
                 <div class="table-responsive">
@@ -146,6 +151,7 @@
                                 <th>金额</th>
                                 <th>预算进度</th>
                                 <th>备注</th>
+                                <th style="width: 60px;">操作</th>
                             </tr>
                         </thead>
                         <tbody id="recordsTableBody">
@@ -178,10 +184,18 @@
                                     {% endif %}
                                 </td>
                                 <td>{{ record.note or '-' }}</td>
+                                <td>
+                                    <button class="btn btn-sm btn-outline-danger" onclick="deleteRecord({{ record.id }})">
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" class="bi bi-trash" viewBox="0 0 16 16">
+                                            <path d="M5.5 5.5A.5.5 0 0 1 6 6v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5Zm2.5 0a.5.5 0 0 1 .5.5v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5Zm3 .5a.5.5 0 0 0-1 0v6a.5.5 0 0 0 1 0V6Z"/>
+                                            <path d="M14.5 3a1 1 0 0 1-1 1H13v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4h-.5a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1H6a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1h3.5a1 1 0 0 1 1 1v1ZM4.118 4 4 4.059V13a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1V4.059L11.882 4H4.118ZM2.5 3h11V2h-11v1Z"/>
+                                        </svg>
+                                    </button>
+                                </td>
                             </tr>
                             {% else %}
                             <tr>
-                                <td colspan="6" class="text-center text-muted py-5">
+                                <td colspan="7" class="text-center text-muted py-5">
                                     <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" fill="currentColor" class="bi bi-receipt-cutoff mb-3 opacity-50" viewBox="0 0 16 16">
                                         <path d="M3 4.5a.5.5 0 0 1 .5-.5h6a.5.5 0 0 1 0 1h-6a.5.5 0 0 1-.5-.5zm0 2a.5.5 0 0 1 .5-.5h6a.5.5 0 0 1 0 1h-6a.5.5 0 0 1-.5-.5zm0 2a.5.5 0 0 1 .5-.5h6a.5.5 0 0 1 0 1h-6a.5.5 0 0 1-.5-.5zm0 2a.5.5 0 0 1 .5-.5h6a.5.5 0 0 1 0 1h-6a.5.5 0 0 1-.5-.5zM11.5 4a.5.5 0 0 0 0 1h1a.5.5 0 0 0 0-1h-1zm0 2a.5.5 0 0 0 0 1h1a.5.5 0 0 0 0-1h-1zm0 2a.5.5 0 0 0 0 1h1a.5.5 0 0 0 0-1h-1zm0 2a.5.5 0 0 0 0 1h1a.5.5 0 0 0 0-1h-1z"/>
                                         <path d="M2.354.646a.5.5 0 0 0-.801.13l-.5 1A.5.5 0 0 0 1 2v13H.5a.5.5 0 0 0 0 1h15a.5.5 0 0 0 0-1H15V2a.5.5 0 0 0-.053-.224l-.5-1a.5.5 0 0 0-.8-.13L13 2.293l-.646-.647a.5.5 0 0 0-.708 0L11 2.293l-.646-.647a.5.5 0 0 0-.708 0L9 2.293 8.354 1.646a.5.5 0 0 0-.708 0L7 2.293 6.354 1.646a.5.5 0 0 0-.708 0L5 2.293 4.354 1.646a.5.5 0 0 0-.708 0L3 2.293 2.354 1.646l-.001-.001.001-.001a.5.5 0 0 0-.001-.001l.646-.647a.5.5 0 0 0-.708 0L2 2.293l-.646-.647a.5.5 0 0 0-.8-.13l-.5 1A.5.5 0 0 0 0 2v13h.5V2.707l.146-.147L1.354 1.91l.646.647.646-.647.646.647.646-.647.646.647.646-.647.646.647.646-.647.646.647.646-.647.646.647.646-.647.646.647V15H16V2a.5.5 0 0 0-.053-.224l-.5-1a.5.5 0 0 0-.8-.13L14 2.293l-.646-.647a.5.5 0 0 0-.708 0L12 2.293l-.646-.647a.5.5 0 0 0-.708 0L10 2.293 9.354 1.646a.5.5 0 0 0-.708 0L8 2.293 7.354 1.646a.5.5 0 0 0-.708 0L6 2.293 5.354 1.646a.5.5 0 0 0-.708 0L4 2.293 3.354 1.646a.5.5 0 0 0-.708 0L2 2.293l-.646-.647a.5.5 0 0 0-.8-.13l-.5 1A.5.5 0 0 0 0 2v13h.5V2.707l.146-.147L1.354 1.91l.646.647.646-.647.646.647.646-.647.646.647.646-.647.646.647.646-.647.646.647.646-.647.646.647.646-.647.646.647V15H16V2a.5.5 0 0 0-.053-.224l-.5-1a.5.5 0 0 0-.8-.13z"/>
@@ -309,7 +323,10 @@
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content">
                 <div class="modal-header">
-                    <h5 class="modal-title" id="budgetModalLabel">设置本月预算</h5>
+                    <div class="d-flex align-items-center gap-3">
+                        <h5 class="modal-title" id="budgetModalLabel">设置预算</h5>
+                        <input type="month" class="form-control" id="budgetMonth" style="width: 140px;">
+                    </div>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
                 <div class="modal-body">
@@ -363,6 +380,9 @@
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     <script>
+        let currentYear = {{ year }};
+        let currentMonth = {{ month }};
+        
         document.getElementById('dateInput').valueAsDate = new Date();
 
         document.querySelectorAll('input[name="recordType"]').forEach(radio => {
@@ -517,6 +537,9 @@
             let url = '/api/records';
             const params = [];
             
+            params.push(`year=${currentYear}`);
+            params.push(`month=${currentMonth}`);
+            
             if (typeFilter !== '全部') {
                 params.push(`type=${encodeURIComponent(typeFilter)}`);
             }
@@ -524,9 +547,7 @@
                 params.push(`category=${categoryFilter}`);
             }
             
-            if (params.length > 0) {
-                url += '?' + params.join('&');
-            }
+            url += '?' + params.join('&');
 
             try {
                 const response = await fetch(url);
@@ -534,9 +555,14 @@
                 
                 updateBalanceDisplay(data.balance, data.income, data.expense);
                 updateRecordsTable(data.records, data.budgets);
+                updateRecordCount(data.records.length);
             } catch (error) {
                 console.error('加载记录失败:', error);
             }
+        }
+
+        function updateRecordCount(count) {
+            document.getElementById('recordCountBadge').textContent = `${count} 条记录`;
         }
 
         function updateBalanceDisplay(balance, income, expense) {
@@ -568,7 +594,7 @@
             if (records.length === 0) {
                 tbody.innerHTML = `
                     <tr>
-                        <td colspan="6" class="text-center text-muted py-5">
+                        <td colspan="7" class="text-center text-muted py-5">
                             <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" fill="currentColor" class="bi bi-receipt-cutoff mb-3 opacity-50" viewBox="0 0 16 16">
                                 <path d="M3 4.5a.5.5 0 0 1 .5-.5h6a.5.5 0 0 1 0 1h-6a.5.5 0 0 1-.5-.5zm0 2a.5.5 0 0 1 .5-.5h6a.5.5 0 0 1 0 1h-6a.5.5 0 0 1-.5-.5zm0 2a.5.5 0 0 1 .5-.5h6a.5.5 0 0 1 0 1h-6a.5.5 0 0 1-.5-.5zm0 2a.5.5 0 0 1 .5-.5h6a.5.5 0 0 1 0 1h-6a.5.5 0 0 1-.5-.5zM11.5 4a.5.5 0 0 0 0 1h1a.5.5 0 0 0 0-1h-1zm0 2a.5.5 0 0 0 0 1h1a.5.5 0 0 0 0-1h-1zm0 2a.5.5 0 0 0 0 1h1a.5.5 0 0 0 0-1h-1zm0 2a.5.5 0 0 0 0 1h1a.5.5 0 0 0 0-1h-1z"/>
                                 <path d="M2.354.646a.5.5 0 0 0-.801.13l-.5 1A.5.5 0 0 0 1 2v13H.5a.5.5 0 0 0 0 1h15a.5.5 0 0 0 0-1H15V2a.5.5 0 0 0-.053-.224l-.5-1a.5.5 0 0 0-.8-.13L13 2.293l-.646-.647a.5.5 0 0 0-.708 0L11 2.293l-.646-.647a.5.5 0 0 0-.708 0L9 2.293 8.354 1.646a.5.5 0 0 0-.708 0L7 2.293 6.354 1.646a.5.5 0 0 0-.708 0L5 2.293 4.354 1.646a.5.5 0 0 0-.708 0L3 2.293 2.354 1.646l-.001-.001.001-.001a.5.5 0 0 0-.001-.001l.646-.647a.5.5 0 0 0-.708 0L2 2.293l-.646-.647a.5.5 0 0 0-.8-.13l-.5 1A.5.5 0 0 0 0 2v13h.5V2.707l.146-.147L1.354 1.91l.646.647.646-.647.646.647.646-.647.646.647.646-.647.646.647.646-.647.646.647.646-.647.646.647.646-.647.647.647V15H16V2a.5.5 0 0 0-.053-.224l-.5-1a.5.5 0 0 0-.8-.13L14 2.293l-.646-.647a.5.5 0 0 0-.708 0L12 2.293l-.646-.647a.5.5 0 0 0-.708 0L10 2.293 9.354 1.646a.5.5 0 0 0-.708 0L8 2.293 7.354 1.646a.5.5 0 0 0-.708 0L6 2.293 5.354 1.646a.5.5 0 0 0-.708 0L4 2.293 3.354 1.646a.5.5 0 0 0-.708 0L2 2.293l-.646-.647a.5.5 0 0 0-.8-.13l-.5 1A.5.5 0 0 0 0 2v13h.5V2.707l.146-.147L1.354 1.91l.646.647.646-.647.646.647.646-.647.646.647.646-.647.646.647.646-.647.646.647.646-.647.646.647.646-.647.647.647V15H16V2a.5.5 0 0 0-.053-.224l-.5-1a.5.5 0 0 0-.8-.13z"/>
@@ -587,21 +613,22 @@
                         const budget = budgets[record.category_id];
                         if (budget) {
                             try {
-                                const response = await fetch(`/api/category-expense?category_id=${record.category_id}`);
+                                const response = await fetch(`/api/category-expense?category_id=${record.category_id}&year=${currentYear}&month=${currentMonth}`);
                                 const data = await response.json();
                                 const expense = data.expense || 0;
                                 const budgetAmount = budget.amount;
-                                const percentage = Math.min((expense / budgetAmount) * 100, 100);
-                                const progressClass = percentage > 100 ? 'bg-danger' : percentage > 80 ? 'bg-warning' : 'bg-primary';
+                                const percentage = budgetAmount > 0 ? (expense / budgetAmount) * 100 : 0;
+                                const displayPercentage = Math.min(percentage, 100);
+                                const progressClass = percentage >= 100 ? 'bg-danger' : percentage > 80 ? 'bg-warning' : 'bg-primary';
                                 
-                                if (percentage > 100) {
+                                if (percentage >= 100) {
                                     rowClass = 'table-danger';
                                 }
                                 
                                 budgetProgressHtml = `
                                     <div class="budget-progress">
                                         <div class="progress">
-                                            <div class="progress-bar ${progressClass}" role="progressbar" style="width: ${percentage}%" aria-valuenow="${percentage}" aria-valuemin="0" aria-valuemax="100"></div>
+                                            <div class="progress-bar ${progressClass}" role="progressbar" style="width: ${displayPercentage}%" aria-valuenow="${displayPercentage}" aria-valuemin="0" aria-valuemax="100"></div>
                                         </div>
                                         <div class="text-xs text-muted mt-1">
                                             ¥${expense.toFixed(2)} / ¥${budgetAmount.toFixed(2)} (${percentage.toFixed(0)}%)
@@ -649,6 +676,14 @@
                             </td>
                             <td>${budgetProgressHtml}</td>
                             <td>${record.note || '-'}</td>
+                            <td>
+                                <button class="btn btn-sm btn-outline-danger" onclick="deleteRecord(${record.id})">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" class="bi bi-trash" viewBox="0 0 16 16">
+                                        <path d="M5.5 5.5A.5.5 0 0 1 6 6v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5Zm2.5 0a.5.5 0 0 1 .5.5v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5Zm3 .5a.5.5 0 0 0-1 0v6a.5.5 0 0 0 1 0V6Z"/>
+                                        <path d="M14.5 3a1 1 0 0 1-1 1H13v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4h-.5a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1H6a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1h3.5a1 1 0 0 1 1 1v1ZM4.118 4 4 4.059V13a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1V4.059L11.882 4H4.118ZM2.5 3h11V2h-11v1Z"/>
+                                    </svg>
+                                </button>
+                            </td>
                         </tr>
                     `;
                 }));
@@ -661,22 +696,87 @@
             await loadRecords();
         }
 
+        async function deleteRecord(recordId) {
+            if (!confirm('确定要删除这条记录吗？')) {
+                return;
+            }
+
+            try {
+                const response = await fetch(`/api/records/${recordId}`, {
+                    method: 'DELETE'
+                });
+
+                const data = await response.json();
+                
+                if (data.success) {
+                    showSuccessToast('删除成功');
+                    loadRecords();
+                } else {
+                    showErrorToast(data.error || '删除失败');
+                }
+            } catch (error) {
+                showErrorToast('网络错误');
+            }
+        }
+
+        async function loadBudgetForm() {
+            const budgetMonthInput = document.getElementById('budgetMonth');
+            let budgetYear = currentYear;
+            let budgetMonth = currentMonth;
+            
+            if (budgetMonthInput) {
+                const [year, month] = budgetMonthInput.value.split('-');
+                budgetYear = parseInt(year);
+                budgetMonth = parseInt(month);
+            }
+            
+            try {
+                const response = await fetch(`/api/budgets?year=${budgetYear}&month=${budgetMonth}`);
+                const data = await response.json();
+                const budgets = data.budgets || {};
+                
+                const budgetInputs = document.querySelectorAll('.budget-input');
+                budgetInputs.forEach(input => {
+                    const categoryId = parseInt(input.id.split('-')[1]);
+                    const budget = budgets[categoryId];
+                    if (budget) {
+                        input.value = budget.amount;
+                        const amountSpan = document.getElementById(`budget-amount-${categoryId}`);
+                        if (amountSpan) {
+                            amountSpan.textContent = `已有预算: ¥${budget.amount.toFixed(2)}`;
+                        }
+                    } else {
+                        input.value = '';
+                        const amountSpan = document.getElementById(`budget-amount-${categoryId}`);
+                        if (amountSpan) {
+                            amountSpan.textContent = '暂无预算';
+                        }
+                    }
+                });
+            } catch (error) {
+                console.error('加载预算失败:', error);
+            }
+        }
+
         async function saveBudgets() {
+            const budgetMonthInput = document.getElementById('budgetMonth');
+            let budgetYear = currentYear;
+            let budgetMonth = currentMonth;
+            
+            if (budgetMonthInput) {
+                const [year, month] = budgetMonthInput.value.split('-');
+                budgetYear = parseInt(year);
+                budgetMonth = parseInt(month);
+            }
+            
             const budgetInputs = document.querySelectorAll('.budget-input');
             const budgets = [];
             
             budgetInputs.forEach(input => {
                 const categoryId = parseInt(input.id.split('-')[1]);
                 const amount = parseFloat(input.value) || 0;
-                if (amount > 0) {
-                    budgets.push({ category_id: categoryId, amount });
-                }
+                budgets.push({ category_id: categoryId, year: budgetYear, month: budgetMonth, amount });
             });
-            
-            if (budgets.length === 0) {
-                showErrorToast('请至少设置一个预算');
-                return;
-            }
             
             try {
                 const promises = budgets.map(async (budget) => {
@@ -694,7 +794,9 @@
                 if (allSuccess) {
                     showSuccessToast('预算保存成功');
                     bootstrap.Modal.getInstance(document.getElementById('budgetModal')).hide();
-                    await loadRecords();
+                    if (budgetYear === currentYear && budgetMonth === currentMonth) {
+                        await loadRecords();
+                    }
                 } else {
                     showErrorToast('部分预算保存失败');
                 }
@@ -720,6 +822,32 @@
         document.querySelectorAll('input[name="typeFilter"]').forEach(radio => {
             radio.addEventListener('change', loadRecords);
         });
+
+        const monthSelector = document.getElementById('monthSelector');
+        if (monthSelector) {
+            monthSelector.addEventListener('change', function() {
+                const [year, month] = this.value.split('-');
+                currentYear = parseInt(year);
+                currentMonth = parseInt(month);
+                loadRecords();
+            });
+        }
+
+        const budgetModal = document.getElementById('budgetModal');
+        if (budgetModal) {
+            budgetModal.addEventListener('shown.bs.modal', function() {
+                const budgetMonthInput = document.getElementById('budgetMonth');
+                if (budgetMonthInput) {
+                    budgetMonthInput.value = `${currentYear}-${String(currentMonth).padStart(2, '0')}`;
+                }
+                loadBudgetForm();
+            });
+        }
+
+        const budgetMonthInput = document.getElementById('budgetMonth');
+        if (budgetMonthInput) {
+            budgetMonthInput.addEventListener('change', loadBudgetForm);
+        }
     </script>
 </body>
 </html>

@@ -230,6 +230,17 @@ def add_record():
     
     return jsonify({'success': True, 'record': new_record})
 
+@app.route('/api/records/<int:record_id>', methods=['DELETE'])
+def delete_record(record_id):
+    try:
+        with db_connection() as conn:
+            cursor = conn.cursor()
+            cursor.execute('DELETE FROM records WHERE id = ?', (record_id,))
+            conn.commit()
+        return jsonify({'success': True})
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)}), 500
+
 @app.route('/api/categories', methods=['GET'])
 def get_categories_api():
     type_filter = request.args.get('type')

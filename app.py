@@ -155,7 +155,8 @@ def get_category_expense(category_id, year, month):
 
 @app.route('/')
 def index():
-    year, month = get_current_month()
+    year = request.args.get('year', default=get_current_month()[0], type=int)
+    month = request.args.get('month', default=get_current_month()[1], type=int)
     records = get_month_records(year, month)
     balance, income, expense = calculate_balance(records)
     categories = get_categories()
@@ -307,7 +308,8 @@ def get_category_expense_api():
 
 @app.route('/statistics')
 def statistics():
-    year, month = get_current_month()
+    year = request.args.get('year', default=get_current_month()[0], type=int)
+    month = request.args.get('month', default=get_current_month()[1], type=int)
     records = get_month_records(year, month)
     
     expense_by_category = {}

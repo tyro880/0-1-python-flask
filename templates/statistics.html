@@ -38,13 +38,16 @@
                 个人记账本
             </a>
             <div class="navbar-nav ms-auto">
-                <a class="nav-link" href="/">首页</a>
+                <a class="nav-link" href="#" id="homeLink">首页</a>
                 <a class="nav-link active" href="/statistics">统计分析</a>
             </div>
         </div>
     </nav>
 
     <div class="container">
+        <div class="mb-4">
+            <h4 class="mb-0" id="statsTitle">{{ year }} 年 {{ month }} 月收支统计</h4>
+        </div>
         <div class="stats-card mb-4">
             <div class="row text-center">
                 <div class="col-md-4 mb-3 mb-md-0">
@@ -334,9 +337,22 @@
             return chart;
         }
 
+        function getUrlParams() {
+            const params = new URLSearchParams(window.location.search);
+            const defaultYear = {{ year }};
+            const defaultMonth = {{ month }};
+            const year = parseInt(params.get('year')) || defaultYear;
+            const month = parseInt(params.get('month')) || defaultMonth;
+            return { year, month };
+        }
+
         async function loadStatistics() {
+            const { year, month } = getUrlParams();
+            
+            document.getElementById('statsTitle').textContent = `${year} 年 ${month} 月收支统计`;
+
             try {
-                const response = await fetch('/api/statistics');
+                const response = await fetch(`/api/statistics?year=${year}&month=${month}`);
                 const data = await response.json();
 
                 const expenseCtx = document.getElementById('expensePieChart').getContext('2d');
@@ -358,7 +374,18 @@
             }
         }
 
-        document.addEventListener('DOMContentLoaded', loadStatistics);
+        document.addEventListener('DOMContentLoaded', function() {
+            loadStatistics();
+            
+            const { year, month } = getUrlParams();
+            const homeLink = document.getElementById('homeLink');
+            if (homeLink) {
+                homeLink.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    window.location.href = `/?year=${year}&month=${month}`;
+                });
+            }
+        });
     </script>
 </body>
 </html>

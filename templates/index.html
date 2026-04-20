@@ -52,7 +52,7 @@
             </a>
             <div class="navbar-nav ms-auto">
                 <a class="nav-link active" href="/">首页</a>
-                <a class="nav-link" href="/statistics">统计分析</a>
+                <a class="nav-link" href="#" id="statsLink">统计分析</a>
             </div>
         </div>
     </nav>
@@ -380,10 +380,31 @@
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     <script>
-        let currentYear = {{ year }};
-        let currentMonth = {{ month }};
+        const defaultYear = {{ year }};
+        const defaultMonth = {{ month }};
+        
+        function getUrlParams() {
+            const params = new URLSearchParams(window.location.search);
+            const year = parseInt(params.get('year')) || defaultYear;
+            const month = parseInt(params.get('month')) || defaultMonth;
+            return { year, month };
+        }
+        
+        let currentYear = getUrlParams().year;
+        let currentMonth = getUrlParams().month;
         
         document.getElementById('dateInput').valueAsDate = new Date();
+        
+        const monthSelector = document.getElementById('monthSelector');
+        if (monthSelector) {
+            monthSelector.value = `${currentYear}-${String(currentMonth).padStart(2, '0')}`;
+            monthSelector.addEventListener('change', function() {
+                const [year, month] = this.value.split('-');
+                currentYear = parseInt(year);
+                currentMonth = parseInt(month);
+                loadRecords();
+            });
+        }
 
         document.querySelectorAll('input[name="recordType"]').forEach(radio => {
             radio.addEventListener('change', updateCategorySelect);
@@ -823,16 +844,6 @@
             radio.addEventListener('change', loadRecords);
         });
 
-        const monthSelector = document.getElementById('monthSelector');
-        if (monthSelector) {
-            monthSelector.addEventListener('change', function() {
-                const [year, month] = this.value.split('-');
-                currentYear = parseInt(year);
-                currentMonth = parseInt(month);
-                loadRecords();
-            });
-        }
-
         const budgetModal = document.getElementById('budgetModal');
         if (budgetModal) {
             budgetModal.addEventListener('shown.bs.modal', function() {
@@ -847,6 +858,14 @@
         const budgetMonthInput = document.getElementById('budgetMonth');
         if (budgetMonthInput) {
             budgetMonthInput.addEventListener('change', loadBudgetForm);
+        }
+
+        const statsLink = document.getElementById('statsLink');
+        if (statsLink) {
+            statsLink.addEventListener('click', function(e) {
+                e.preventDefault();
+                window.location.href = `/statistics?year=${currentYear}&month=${currentMonth}`;
+            });
         }
     </script>
 </body>
